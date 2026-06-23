@@ -93,6 +93,8 @@ compose:config:
 
 .kaniko:
   stage: image
+  tags:
+    - ring-cicd-ams02
   image:
     name: docker-registry.int.rclabenv.com:443/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
