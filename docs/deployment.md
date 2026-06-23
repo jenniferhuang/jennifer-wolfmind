@@ -46,7 +46,7 @@ The K3s ingress manifest routes:
 
 - `DOCKER_REGISTRY_USERNAME`
 - `DOCKER_REGISTRY_PASSWORD`
-- `VM_DKR02_SSH_PRIVATE_KEY`
+- `VM_DKR02_SSH_PRIVATE_KEY` as a protected **File** variable containing the private key for the dedicated CI deploy user/key.
 
 Optional:
 

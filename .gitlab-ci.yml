@@ -149,7 +149,7 @@ image:publish:
         --destination "${WEB_IMAGE}:${CI_COMMIT_SHORT_SHA}" \
         --destination "${WEB_IMAGE}:latest"
 
-deploy:vm_dkr02:
+deploy:
   stage: deploy
   image: $INTERNAL_REGISTRY/alpine:3.23
   needs:
@@ -161,7 +161,13 @@ deploy:vm_dkr02:
     - apk add --no-cache bash openssh-client
     - test -n "$VM_DKR02_SSH_PRIVATE_KEY"
     - eval "$(ssh-agent -s)"
-    - printf '%s\n' "$VM_DKR02_SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - |
+      if [ -f "$VM_DKR02_SSH_PRIVATE_KEY" ]; then
+        chmod 600 "$VM_DKR02_SSH_PRIVATE_KEY"
+        ssh-add "$VM_DKR02_SSH_PRIVATE_KEY"
+      else
+        printf '%s\n' "$VM_DKR02_SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+      fi
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan "$VM_DKR02_HOST" >> ~/.ssh/known_hosts

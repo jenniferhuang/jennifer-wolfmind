@@ -36,7 +36,7 @@ The project starts with CI and deployment scaffolding before feature polishing:
 - Docker Compose validation.
 - Kaniko image build checks for merge requests.
 - Image publish on default branch.
-- vm_dkr02 deploy job using Docker Compose.
+- Manual `deploy` job targeting `vm_dkr02` with Docker Compose.
 
 ## Deployment Target
 
