@@ -23,7 +23,7 @@ variables:
   IMAGE_PLATFORM: linux/amd64
   DEPLOY_PATH: /opt/jennifer-wolfmind
   DEPLOY_USER: root
-  PAGES_BASE: /jennifer-wolfmind/
+  PAGES_BASE: /
   PNPM_STORE_DIR: .pnpm-store
 
 .api-cache:

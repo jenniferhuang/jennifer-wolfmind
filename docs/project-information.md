@@ -5,7 +5,7 @@
 | Item | Link |
 | --- | --- |
 | Game URL | [http://wolfmind.int.rclabenv.com/](http://wolfmind.int.rclabenv.com/) |
-| Game docs | [http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind](http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind) |
+| Game docs | [http://jennifer-wolfmind-0b456f.pages.git.ringcentral.com/](http://jennifer-wolfmind-0b456f.pages.git.ringcentral.com/) |
 | GitLab repository | [https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind](https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind) |
 
 Private deploy target names, backend endpoints, IP addresses, and SSH material are stored in protected CI variables or private infrastructure automation. They are not documented in the repository.

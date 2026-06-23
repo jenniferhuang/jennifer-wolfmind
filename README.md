@@ -9,7 +9,7 @@ The goal is not only to build a game. The project demonstrates a practical AI-na
 | Item | Value |
 | --- | --- |
 | Game URL | [http://wolfmind.int.rclabenv.com/](http://wolfmind.int.rclabenv.com/) |
-| Game docs | [http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind](http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind) |
+| Game docs | [http://jennifer-wolfmind-0b456f.pages.git.ringcentral.com/](http://jennifer-wolfmind-0b456f.pages.git.ringcentral.com/) |
 | Repository | [https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind](https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind) |
 | Default branch | `main` |
 | Game type | AI Werewolf, 4-8 players |
