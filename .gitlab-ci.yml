@@ -86,7 +86,7 @@ web:build:
 
 compose:config:
   stage: build
-  image: docker-registry.int.rclabenv.com:443/docker:29-cli
+  image: $INTERNAL_REGISTRY/docker:29-cli
   script:
     - docker compose -f docker-compose.yml config
     - docker compose -f deploy/docker-compose.vm.yml config
@@ -165,4 +165,3 @@ deploy:vm_dkr02:
     - ssh-keyscan "$VM_DKR02_HOST" >> ~/.ssh/known_hosts
   script:
     - IMAGE_TAG="$CI_COMMIT_SHORT_SHA" bash scripts/deploy-vm-dkr02.sh
-
