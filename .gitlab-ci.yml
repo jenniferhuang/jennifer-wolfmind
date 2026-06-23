@@ -182,6 +182,8 @@ image:publish:
 
 deploy:
   stage: deploy
+  tags:
+    - ring-cicd-ams02
   image: $INTERNAL_REGISTRY/alpine:3.23
   needs:
     - image:publish
