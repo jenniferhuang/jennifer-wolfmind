@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+.env
+.env.*
+!.env.example
+npm-debug.log*
+.vite/
+.cache/
+*.tsbuildinfo
+playwright-report/
+test-results/
+public/
+docs-site/src/
+docs-site/.pnpm-store/

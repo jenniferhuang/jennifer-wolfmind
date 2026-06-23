@@ -1,70 +1,59 @@
 # Deployment
 
-## Target
+## Runtime Model
 
-WolfMind is prepared to deploy to `vm_dkr02`.
+WolfMind deploys as two Docker images on a protected Docker Compose target:
 
-- Service alias: `vm_dkr02`
-- Host: `xia01-i01-dkr02.int.rclabenv.com`
-- IP: `10.32.45.71`
-- Deploy path: `/opt/jennifer-wolfmind`
-- Runtime: Docker Compose behind K3s Traefik
+- API image: `docker-registry.int.rclabenv.com/jennifer-wolfmind/api`
+- Web image: `docker-registry.int.rclabenv.com/jennifer-wolfmind/web`
+- Public app URL: `http://wolfmind.int.rclabenv.com`
 
-## Domain
+The concrete deploy host, backend endpoint, and SSH material are kept in protected GitLab CI variables and private infrastructure automation. They are intentionally not committed to this repository.
 
-The lab DNS record has been requested/added as an A record:
+## CI/CD Flow
 
-- Domain: `wolfmind.int.rclabenv.com`
-- Record type: `A`
-- Record value: `10.32.45.71`
-- Target VM: `vm_dkr02`
-- Expected web URL after deployment: `http://wolfmind.int.rclabenv.com`
-
-K3s Traefik owns public port `80` on this lab VM range, so WolfMind exposes the Docker web container on host port `18081` and routes `wolfmind.int.rclabenv.com` through `deploy/k3s-ingress.yaml`.
-
-## Images
-
-- API: `docker-registry.int.rclabenv.com/jennifer-wolfmind/api`
-- Web: `docker-registry.int.rclabenv.com/jennifer-wolfmind/web`
-
-## Ports
-
-The VM compose file defaults to:
-
-- Web: `18081 -> 80`
-- API: `18080 -> 8080`
-
-The web container proxies `/api` and `/health` to the API service internally.
-
-The K3s ingress manifest routes:
-
-- Host: `wolfmind.int.rclabenv.com`
-- Traefik service port: `80`
-- Backend endpoint: `10.32.45.71:18081`
+1. `api:test` validates the game engine and persistence behavior.
+2. `web:typecheck`, `web:test`, and `web:build` validate the React client.
+3. `compose:config` validates both local and deploy Compose files.
+4. `pages` publishes the structured documentation site.
+5. `image:publish` pushes API and Web images for the default branch.
+6. `deploy` manually deploys the published tag to the protected runtime.
 
 ## Required GitLab CI Variables
 
 - `DOCKER_REGISTRY_USERNAME`
 - `DOCKER_REGISTRY_PASSWORD`
-- `VM_DKR02_SSH_PRIVATE_KEY` as a protected **File** variable containing the private key for the dedicated CI deploy user/key.
+- `DEPLOY_HOST`
+- `DEPLOY_SSH_PRIVATE_KEY` as a protected **File** variable containing the private key for the dedicated CI deploy identity.
 
 Optional:
 
-- `VM_DKR02_HOST`
-- `VM_DKR02_DEPLOY_PATH`
+- `DEPLOY_USER`, default `root`
+- `DEPLOY_PATH`, default `/opt/jennifer-wolfmind`
 - `WOLFMIND_WEB_PORT`
 - `WOLFMIND_API_PORT`
+- `PUBLIC_APP_URL`, default `http://wolfmind.int.rclabenv.com`
+
+## Runtime State
+
+The deployed API sets `WOLFMIND_DATA_FILE=/data/rooms.json` and mounts a Docker volume at `/data`. Room state, phase history, votes, hidden roles, and post-game analysis survive container replacement on the same runtime.
+
+This is intentionally lightweight for the challenge. A production version should replace the JSON file with Redis or PostgreSQL and add explicit room expiration.
 
 ## Manual Deploy From Local Machine
 
+Set `DEPLOY_HOST` privately in your shell or secret file, then run:
+
 ```bash
-IMAGE_TAG=latest bash scripts/deploy-vm-dkr02.sh
+IMAGE_TAG=latest bash scripts/deploy-target.sh
 ```
 
 ## Monitor
+
+Set `DEPLOY_HOST` privately, then run:
 
 ```bash
 bash scripts/monitor-service.sh
 ```
 
-The monitor script checks container status, `http://xia01-i01-dkr02.int.rclabenv.com:18080/health`, and the Docker web endpoint on port `18081`. Public traffic should be checked through `http://wolfmind.int.rclabenv.com`.
+The monitor script checks the protected Docker runtime and the public app URL.

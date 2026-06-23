@@ -1,3 +1,5 @@
+# Example only. Keep concrete lab endpoint IPs and VM identities in private infra
+# automation or protected CI variables, not in the repository.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -13,36 +15,7 @@ spec:
     - name: http
       port: 80
       protocol: TCP
-      targetPort: 18081
----
-apiVersion: v1
-kind: Endpoints
-metadata:
-  name: jennifer-wolfmind-web
-  namespace: jennifer-wolfmind
-subsets:
-  - addresses:
-      - ip: 10.32.45.71
-    ports:
-      - name: http
-        protocol: TCP
-        port: 18081
----
-apiVersion: discovery.k8s.io/v1
-kind: EndpointSlice
-metadata:
-  name: jennifer-wolfmind-web
-  namespace: jennifer-wolfmind
-  labels:
-    kubernetes.io/service-name: jennifer-wolfmind-web
-addressType: IPv4
-ports:
-  - name: http
-    protocol: TCP
-    port: 18081
-endpoints:
-  - addresses:
-      - 10.32.45.71
+      targetPort: 80
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

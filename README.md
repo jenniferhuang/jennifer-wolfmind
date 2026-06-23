@@ -4,6 +4,11 @@ Jennifer-WolfMind is an AI-native multiplayer Werewolf game for the AI-Native En
 
 The MVP focuses on a playable 4-8 player room with human players, AI-filled seats, an AI host, AI player behavior, voting, and a post-game analysis report. The game is intentionally small enough to build, test, document, containerize, and deploy in about one day while still showing a real SDLC flow.
 
+Public links:
+
+- Game URL: [http://wolfmind.int.rclabenv.com/](http://wolfmind.int.rclabenv.com/)
+- Game docs: [http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind](http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind)
+
 ## What It Demonstrates
 
 - Multiplayer room flow with 4-8 seats.
@@ -11,8 +16,9 @@ The MVP focuses on a playable 4-8 player room with human players, AI-filled seat
 - AI host narration and phase orchestration.
 - AI NPC players that discuss, vote, and keep the game moving.
 - Vote resolution and win conditions.
+- Persisted game-cycle history for each phase transition.
 - GPT-style post-game analysis without requiring external secrets in CI.
-- CI-first delivery with tests, build, Kaniko image checks, image publishing, and vm_dkr02 deploy wiring.
+- CI-first delivery with tests, build, Kaniko image checks, image publishing, GitLab Pages docs, and protected-target deployment.
 
 ## Architecture
 
@@ -21,10 +27,12 @@ flowchart LR
   Browser["React Web UI"] --> Api["Node API"]
   Api --> Engine["Werewolf Rules Engine"]
   Api --> Host["AI Host and NPC Agents"]
-  Api --> Store["In-memory Room Store"]
+  Api --> Store["Room Store"]
+  Store --> Data["JSON persistence volume when deployed"]
   CI["GitLab CI"] --> Tests["Unit + Build Checks"]
   CI --> Images["Kaniko API/Web Images"]
-  Images --> VM["vm_dkr02 Docker Compose"]
+  Images --> Target["Protected Docker Compose target"]
+  CI --> Pages["GitLab Pages Docs"]
 ```
 
 ## Local Development
@@ -66,11 +74,12 @@ The pipeline is designed to run before feature implementation is merged:
 5. `compose:config` checks Docker Compose syntax.
 6. `image:build-check` uses Kaniko with `--no-push` for merge requests.
 7. `image:publish` pushes API and Web images from the default branch.
-8. `deploy:vm_dkr02` deploys the published image set to the lab Docker host.
+8. `pages` publishes the structured project documentation site from `docs-site`.
+9. `deploy` deploys the published image set to the protected Docker Compose target.
 
-See [docs/deployment.md](docs/deployment.md) for the vm_dkr02 details and required CI variables.
+See [docs/deployment.md](docs/deployment.md) for the deploy flow and required CI variables.
 
-The lab DNS record for the deployment is `wolfmind.int.rclabenv.com`, an A record pointing to `10.32.45.71` (`vm_dkr02`). After the manual deploy job runs, the intended URL is `http://wolfmind.int.rclabenv.com`.
+The public lab URL is [http://wolfmind.int.rclabenv.com](http://wolfmind.int.rclabenv.com). Private hostnames, backend endpoints, and SSH material are intentionally held outside the repository.
 
 ## AI-Native Development Practice
 
