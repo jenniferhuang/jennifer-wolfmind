@@ -5,8 +5,10 @@ import {
   BrainCircuit,
   Check,
   CirclePlay,
+  Copy,
   Crown,
   Eye,
+  Link2,
   Moon,
   RefreshCw,
   ShieldQuestion,
@@ -18,20 +20,23 @@ import {
 import { api } from "./api";
 import markUrl from "./assets/wolfmind-mark.svg";
 import { phaseLabel, roleLabel, roleTone } from "./gameText";
+import { buildRoomUrl, parseRoomIdFromSearch, summarizeRoom } from "./roomShare";
 import type { GameState, Player } from "./types";
 import "./styles.css";
 
 const savedRoomKey = "wolfmind.roomId";
 const savedPlayerKey = "wolfmind.playerId";
+const initialRoomId = parseRoomIdFromSearch(window.location.search) || localStorage.getItem(savedRoomKey) || "";
 
 function App() {
   const [room, setRoom] = useState<GameState | null>(null);
-  const [roomId, setRoomId] = useState(localStorage.getItem(savedRoomKey) ?? "");
+  const [roomId, setRoomId] = useState(initialRoomId);
   const [playerId, setPlayerId] = useState(localStorage.getItem(savedPlayerKey) ?? "");
   const [name, setName] = useState("Jennifer");
   const [maxPlayers, setMaxPlayers] = useState(6);
   const [targetId, setTargetId] = useState("");
   const [error, setError] = useState("");
+  const [shareNotice, setShareNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   const livingTargets = useMemo(
@@ -55,6 +60,7 @@ function App() {
       setRoom(next);
       setRoomId(next.id);
       localStorage.setItem(savedRoomKey, next.id);
+      syncRoomUrl(next.id);
       const resolvedPlayerId = nextPlayerId?.(next) ?? next.viewer?.id ?? playerId;
       if (resolvedPlayerId) {
         setPlayerId(resolvedPlayerId);
@@ -65,6 +71,18 @@ function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function copyShareLink() {
+    if (!roomId) return;
+    const link = buildRoomUrl(window.location.origin, window.location.pathname, roomId);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      copyTextWithFallback(link);
+    }
+    setShareNotice("Link copied");
+    window.setTimeout(() => setShareNotice(""), 1800);
   }
 
   const selectedAction = room?.availableActions.find((action) => action === "werewolf" || action === "seer");
@@ -97,6 +115,7 @@ function App() {
             setRoomId={setRoomId}
             maxPlayers={maxPlayers}
             setMaxPlayers={setMaxPlayers}
+            shareNotice={shareNotice}
             onCreate={() => run(() => api.createRoom(name, maxPlayers))}
             onJoin={() =>
               run(
@@ -105,6 +124,7 @@ function App() {
               )
             }
             onRefresh={() => run(() => api.getRoom(roomId, playerId || undefined))}
+            onCopyShareLink={copyShareLink}
           />
 
           {room && (
@@ -142,6 +162,24 @@ function App() {
   );
 }
 
+function syncRoomUrl(roomId: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("room", roomId);
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+function copyTextWithFallback(text: string) {
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand("copy");
+  document.body.removeChild(textarea);
+}
+
 function SetupPanel(props: {
   busy: boolean;
   name: string;
@@ -150,9 +188,11 @@ function SetupPanel(props: {
   setRoomId: (value: string) => void;
   maxPlayers: number;
   setMaxPlayers: (value: number) => void;
+  shareNotice: string;
   onCreate: () => void;
   onJoin: () => void;
   onRefresh: () => void;
+  onCopyShareLink: () => void;
 }) {
   return (
     <section className="panel">
@@ -188,10 +228,17 @@ function SetupPanel(props: {
         Room ID
         <input value={props.roomId} onChange={(event) => props.setRoomId(event.target.value)} />
       </label>
-      <button disabled={props.busy || !props.roomId} onClick={props.onJoin} title="Join room">
-        <Users size={17} />
-        Join
-      </button>
+      <div className="button-row">
+        <button disabled={props.busy || !props.roomId} onClick={props.onJoin} title="Join room">
+          <Users size={17} />
+          Join
+        </button>
+        <button disabled={!props.roomId} onClick={props.onCopyShareLink} title="Copy room link">
+          <Copy size={17} />
+          Link
+        </button>
+      </div>
+      {props.shareNotice && <p className="share-notice">{props.shareNotice}</p>}
     </section>
   );
 }
@@ -307,6 +354,8 @@ function GameBoard({ room }: { room: GameState }) {
         </div>
       </div>
 
+      <RoomStatusStrip room={room} />
+
       <div className="seat-grid">
         {room.players.map((player) => (
           <PlayerSeat key={player.id} player={player} current={player.id === room.viewer?.id} />
@@ -314,6 +363,24 @@ function GameBoard({ room }: { room: GameState }) {
       </div>
 
       {room.analysis && <AnalysisView room={room} />}
+    </div>
+  );
+}
+
+function RoomStatusStrip({ room }: { room: GameState }) {
+  const summary = summarizeRoom(room);
+  return (
+    <div className="status-strip">
+      <span>
+        <Link2 size={16} />
+        {room.id}
+      </span>
+      <span>{summary.alivePlayers} alive</span>
+      <span>{summary.humanPlayers} human</span>
+      <span>{summary.aiPlayers} AI</span>
+      <span>
+        {summary.voteCount}/{summary.requiredVotes} votes
+      </span>
     </div>
   );
 }

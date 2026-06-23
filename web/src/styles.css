@@ -167,6 +167,13 @@ label {
   gap: 8px;
 }
 
+.share-notice {
+  margin: -4px 0 0;
+  color: #b8f3e8;
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
 .error-banner {
   margin: 12px clamp(16px, 3vw, 34px) 0;
   border: 1px solid rgba(217, 83, 79, 0.5);
@@ -238,6 +245,28 @@ label {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.status-strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.status-strip span {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(247, 241, 222, 0.14);
+  border-radius: 999px;
+  background: rgba(16, 21, 16, 0.68);
+  color: rgba(247, 241, 222, 0.82);
+  padding: 5px 9px;
+  font-size: 0.82rem;
+  font-weight: 800;
 }
 
 .seat-grid {
