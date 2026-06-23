@@ -1,47 +1,166 @@
 # Jennifer-WolfMind
 
-Jennifer-WolfMind is an AI-native multiplayer Werewolf game for the AI-Native Engineering Challenge.
+Jennifer-WolfMind is an AI-native multiplayer Werewolf showcase for the AI-Native Engineering Challenge. It is a playable full-stack game with human players, AI-filled seats, an AI host, deterministic AI NPC behavior, voting, persisted game-cycle history, and GPT-style post-game analysis.
 
-The MVP focuses on a playable 4-8 player room with human players, AI-filled seats, an AI host, AI player behavior, voting, and a post-game analysis report. The game is intentionally small enough to build, test, document, containerize, and deploy in about one day while still showing a real SDLC flow.
+The goal is not only to build a game. The project demonstrates a practical AI-native SDLC: clarify the idea, define the MVP, scaffold CI/CD early, implement in testable commits, deploy, validate, and publish structured engineering documentation.
 
-Public links:
+## Project Information
 
-- Game URL: [http://wolfmind.int.rclabenv.com/](http://wolfmind.int.rclabenv.com/)
-- Game docs: [http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind](http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind)
+| Item | Value |
+| --- | --- |
+| Game URL | [http://wolfmind.int.rclabenv.com/](http://wolfmind.int.rclabenv.com/) |
+| Game docs | [http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind](http://rc-ai-learning.pages.git.ringcentral.com/jennifer-wolfmind) |
+| Repository | [https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind](https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind) |
+| Default branch | `main` |
+| Game type | AI Werewolf, 4-8 players |
+| Runtime model | React static web + Node API + Docker Compose |
 
-## What It Demonstrates
+Only public app/docs URLs are documented here. Private deploy target names, backend endpoints, IP addresses, and SSH material are kept in protected CI variables or private infrastructure automation.
 
-- Multiplayer room flow with 4-8 seats.
-- Core Werewolf roles: Werewolf, Seer, Villager.
-- AI host narration and phase orchestration.
-- AI NPC players that discuss, vote, and keep the game moving.
-- Vote resolution and win conditions.
-- Persisted game-cycle history for each phase transition.
-- GPT-style post-game analysis without requiring external secrets in CI.
-- CI-first delivery with tests, build, Kaniko image checks, image publishing, GitLab Pages docs, and protected-target deployment.
+## Why This Game
 
-## Architecture
+Werewolf is a strong AI learning showcase because the AI is visible in the actual gameplay loop:
+
+- The AI host controls phase narration and keeps hidden-role boundaries.
+- AI NPC players fill missing seats, discuss evidence, and vote.
+- Prompt design is part of the product behavior, not an invisible helper.
+- Post-game analysis turns the play session into reviewable learning output.
+- The rules engine can be tested deterministically while still showing agent-oriented architecture.
+
+## MVP Features
+
+- Create and join multiplayer rooms.
+- Support 4-8 seats per room.
+- Fill missing seats with AI NPC players.
+- Assign Werewolf, Seer, and Villager roles.
+- Preserve role secrecy in backend serialization.
+- Run lobby, night, day, vote, and results phases.
+- Support Werewolf target selection and Seer inspection.
+- Auto-fill NPC and missing human votes to keep demos moving.
+- Persist room state and game-cycle history.
+- Generate GPT-style analysis after the game ends.
+- Share rooms with `?room=` links.
+
+## Tech Stack
+
+| Layer | Stack |
+| --- | --- |
+| Web | React, TypeScript, Vite, lucide-react |
+| API | Node.js 24, standard HTTP server |
+| Game engine | Deterministic Werewolf rules engine in `api/src/game.js` |
+| AI layer | Host/NPC/analysis prompts and deterministic agent behavior in `api/src/host.js` |
+| Storage | In-memory store for tests; JSON file persistence on a Docker volume when deployed |
+| Runtime | Docker images and Docker Compose |
+| CI/CD | GitLab CI, internal Node/Docker images, Kaniko image publish, manual protected deploy |
+| Docs | VitePress GitLab Pages generated from repository Markdown |
+
+## System Architecture
 
 ```mermaid
 flowchart LR
-  Browser["React Web UI"] --> Api["Node API"]
+  Browser["React Web UI"] --> Api["Node HTTP API"]
   Api --> Engine["Werewolf Rules Engine"]
-  Api --> Host["AI Host and NPC Agents"]
+  Api --> Host["AI Host Layer"]
+  Api --> NPC["AI NPC Agent Logic"]
+  Api --> Analysis["GPT-style Analysis"]
   Api --> Store["Room Store"]
-  Store --> Data["JSON persistence volume when deployed"]
-  CI["GitLab CI"] --> Tests["Unit + Build Checks"]
+  Store --> Memory["In-memory mode for tests"]
+  Store --> File["JSON persistence volume in runtime"]
+  CI["GitLab CI"] --> Checks["Tests + Typecheck + Build"]
   CI --> Images["Kaniko API/Web Images"]
-  Images --> Target["Protected Docker Compose target"]
-  CI --> Pages["GitLab Pages Docs"]
+  CI --> Pages["VitePress Pages Docs"]
+  Images --> Deploy["Protected Deploy Job"]
 ```
 
-## Local Development
+## Game Flow
+
+```mermaid
+stateDiagram-v2
+  [*] --> Lobby
+  Lobby --> Night: start room
+  Night --> Day: resolve night actions
+  Day --> Vote: open vote
+  Vote --> Night: no winner
+  Vote --> Results: village or wolves win
+  Night --> Results: win condition met
+```
+
+| Phase | Responsibility |
+| --- | --- |
+| Lobby | Humans join; AI NPCs can fill open seats. |
+| Night | Werewolves choose a target; Seer may inspect one living player. |
+| Day | AI host announces the state; AI NPCs discuss public evidence. |
+| Vote | Living players vote; missing votes are filled deterministically for demo continuity. |
+| Results | Roles are revealed and the analysis report is generated. |
+
+## Backend Design
+
+The backend is intentionally small and inspectable:
+
+- `api/src/server.js` exposes HTTP routes and JSON responses.
+- `api/src/game.js` owns rooms, phases, roles, votes, win checks, serialization, and persistence.
+- `api/src/host.js` owns host prompts, role prompts, NPC discussion, and analysis output.
+
+Core API routes:
+
+| Route | Purpose |
+| --- | --- |
+| `GET /health` | Health check |
+| `GET /api/rooms` | List rooms |
+| `POST /api/rooms` | Create a room |
+| `GET /api/rooms/:roomId` | Load room state for a viewer |
+| `POST /api/rooms/:roomId/join` | Join room |
+| `POST /api/rooms/:roomId/fill` | Fill seats with AI NPCs |
+| `POST /api/rooms/:roomId/start` | Assign roles and enter night phase |
+| `POST /api/rooms/:roomId/night-action` | Submit Werewolf or Seer action |
+| `POST /api/rooms/:roomId/vote` | Submit vote |
+| `POST /api/rooms/:roomId/advance` | Advance one phase |
+
+## Storage and Game Cycles
+
+The store runs in two modes:
+
+- Tests use isolated in-memory state.
+- Deployment sets `WOLFMIND_DATA_FILE=/data/rooms.json` and mounts `/data` as a Docker volume.
+
+Each room persists:
+
+- players, roles, alive state, and Seer intel
+- current phase and day
+- host/NPC messages
+- votes and event log
+- winner and analysis
+- `cycles`, a per-game audit trail for phase boundaries
+
+Cycle events include `night-started`, `night-resolved`, `vote-opened`, `vote-resolved`, and `game-finished`. This gives every game session a durable timeline that can support replay, debugging, and richer analysis later.
+
+## Repository Structure
+
+```text
+api/                 Node API, rules engine, AI host/NPC behavior, tests
+web/                 React/Vite frontend, UI helpers, tests
+docs/                Architecture, deployment, storage, prompts, SDLC sharing
+docs-site/           VitePress GitLab Pages documentation portal
+deploy/              Runtime Compose file and sanitized ingress example
+scripts/             Local CI check, deploy, monitor, docs preparation
+docker-compose.yml   Local full-stack Compose entrypoint
+.gitlab-ci.yml       CI, image publishing, Pages, and manual deploy jobs
+```
+
+## Local Setup
+
+Install dependencies:
+
+```bash
+cd api && npm install
+cd ../web && npm install
+cd ../docs-site && pnpm install --frozen-lockfile --store-dir .pnpm-store
+```
 
 Run backend:
 
 ```bash
 cd api
-npm install
 npm run dev
 ```
 
@@ -49,11 +168,10 @@ Run frontend:
 
 ```bash
 cd web
-npm install
 npm run dev
 ```
 
-The Vite dev server proxies game API requests through `VITE_API_BASE_URL`, defaulting to `http://localhost:8080`.
+Open [http://localhost:5173](http://localhost:5173) for Vite development.
 
 ## Docker Compose
 
@@ -61,36 +179,55 @@ The Vite dev server proxies game API requests through `VITE_API_BASE_URL`, defau
 docker compose up --build
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).
+
+## Validation
+
+Run the same local validation used before pushing:
+
+```bash
+bash scripts/ci-check.sh
+```
+
+This checks:
+
+- API tests
+- Web typecheck
+- Web tests
+- Web production build
+- Local and deploy Compose config
+- VitePress docs build
+- Git whitespace checks
 
 ## CI/CD
 
-The pipeline is designed to run before feature implementation is merged:
+The pipeline is designed around testable commits:
 
-1. `api:test` validates the rules engine.
-2. `web:typecheck` validates the React/TypeScript app.
-3. `web:test` validates UI helper behavior.
-4. `web:build` creates the static frontend.
-5. `compose:config` checks Docker Compose syntax.
-6. `image:build-check` uses Kaniko with `--no-push` for merge requests.
-7. `image:publish` pushes API and Web images from the default branch.
-8. `pages` publishes the structured project documentation site from `docs-site`.
-9. `deploy` deploys the published image set to the protected Docker Compose target.
+1. `api:test` validates rules, role visibility, complete games, and persistence.
+2. `web:typecheck` validates frontend/API type contracts.
+3. `web:test` validates room-link and UI helper behavior.
+4. `web:build` creates the static frontend bundle.
+5. `compose:config` validates local and runtime Compose files.
+6. `image:publish` publishes API and Web images from `main`.
+7. `pages` publishes the VitePress documentation portal.
+8. `deploy` is a manual protected deployment job.
 
-See [docs/deployment.md](docs/deployment.md) for the deploy flow and required CI variables.
-
-The public lab URL is [http://wolfmind.int.rclabenv.com](http://wolfmind.int.rclabenv.com). Private hostnames, backend endpoints, and SSH material are intentionally held outside the repository.
+The deploy job uses protected GitLab variables such as `DEPLOY_HOST` and `DEPLOY_SSH_PRIVATE_KEY`. These values are not committed to the repository.
 
 ## AI-Native Development Practice
 
-This project follows goal-driven AI-native development:
+WolfMind follows a goal-driven AI-native workflow:
 
-1. Set the project goal and constraints.
-2. Write the spec and acceptance criteria.
-3. Scaffold CI, tests, Docker, and deploy paths early.
-4. Implement in small playable increments.
-5. Use AI agents for coding, review, monitoring, and docs.
-6. Validate locally and in CI before merge.
-7. Capture lessons learned for the team playbook.
+1. Choose a game where AI is part of the core experience.
+2. Convert the idea into MVP scope and acceptance criteria.
+3. Build CI, Docker, deploy, and docs scaffolding early.
+4. Implement backend, frontend, and persistence in small commits.
+5. Validate locally and through GitLab CI.
+6. Publish app and docs.
+7. Capture the workflow for reuse by AI Champions and engineering teams.
 
-See [docs/ai-native-flow.md](docs/ai-native-flow.md) and [docs/prompts.md](docs/prompts.md).
+See:
+
+- [docs/ai-native-flow.md](docs/ai-native-flow.md)
+- [docs/game-flow-storage.md](docs/game-flow-storage.md)
+- [docs/sharing/codex-goal-development-sharing.md](docs/sharing/codex-goal-development-sharing.md)
