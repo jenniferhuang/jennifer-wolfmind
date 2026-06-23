@@ -1,0 +1,25 @@
+services:
+  api:
+    image: ${WOLFMIND_API_IMAGE:-docker-registry.int.rclabenv.com/jennifer-wolfmind/api:latest}
+    container_name: jennifer-wolfmind-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+    ports:
+      - "${WOLFMIND_API_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  web:
+    image: ${WOLFMIND_WEB_IMAGE:-docker-registry.int.rclabenv.com/jennifer-wolfmind/web:latest}
+    container_name: jennifer-wolfmind-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WOLFMIND_WEB_PORT:-80}:80"
