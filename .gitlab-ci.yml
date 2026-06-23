@@ -99,8 +99,8 @@ compose:config:
     name: docker-registry.int.rclabenv.com:443/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
   before_script:
-    - test -n "$DOCKER_REGISTRY_USERNAME"
-    - test -n "$DOCKER_REGISTRY_PASSWORD"
+    - export DOCKER_REGISTRY_USERNAME="${DOCKER_REGISTRY_USERNAME:-docker}"
+    - export DOCKER_REGISTRY_PASSWORD="${DOCKER_REGISTRY_PASSWORD:-docker}"
     - export DOCKER_CONFIG="/kaniko/.docker"
     - mkdir -p "$DOCKER_CONFIG"
     - AUTH="$(printf '%s:%s' "$DOCKER_REGISTRY_USERNAME" "$DOCKER_REGISTRY_PASSWORD" | base64 | tr -d '\n')"
