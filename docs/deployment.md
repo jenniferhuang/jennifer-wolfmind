@@ -8,7 +8,7 @@ WolfMind is prepared to deploy to `vm_dkr02`.
 - Host: `xia01-i01-dkr02.int.rclabenv.com`
 - IP: `10.32.45.71`
 - Deploy path: `/opt/jennifer-wolfmind`
-- Runtime: Docker Compose
+- Runtime: Docker Compose behind K3s Traefik
 
 ## Domain
 
@@ -20,7 +20,7 @@ The lab DNS record has been requested/added as an A record:
 - Target VM: `vm_dkr02`
 - Expected web URL after deployment: `http://wolfmind.int.rclabenv.com`
 
-Port `80` was free on `vm_dkr02` during setup. Port `3000` is already used by `licai-api`, so the VM compose file exposes WolfMind web traffic on host port `80`.
+K3s Traefik owns public port `80` on this lab VM range, so WolfMind exposes the Docker web container on host port `18081` and routes `wolfmind.int.rclabenv.com` through `deploy/k3s-ingress.yaml`.
 
 ## Images
 
@@ -31,10 +31,16 @@ Port `80` was free on `vm_dkr02` during setup. Port `3000` is already used by `l
 
 The VM compose file defaults to:
 
-- Web: `80 -> 80`
+- Web: `18081 -> 80`
 - API: `18080 -> 8080`
 
 The web container proxies `/api` and `/health` to the API service internally.
+
+The K3s ingress manifest routes:
+
+- Host: `wolfmind.int.rclabenv.com`
+- Traefik service port: `80`
+- Backend endpoint: `10.32.45.71:18081`
 
 ## Required GitLab CI Variables
 
@@ -61,4 +67,4 @@ IMAGE_TAG=latest bash scripts/deploy-vm-dkr02.sh
 bash scripts/monitor-service.sh
 ```
 
-The monitor script checks container status, `http://xia01-i01-dkr02.int.rclabenv.com:18080/health`, and the web endpoint on port `80`.
+The monitor script checks container status, `http://xia01-i01-dkr02.int.rclabenv.com:18080/health`, and the Docker web endpoint on port `18081`. Public traffic should be checked through `http://wolfmind.int.rclabenv.com`.

@@ -44,7 +44,7 @@ Target lab VM: `vm_dkr02`
 
 - Host: `xia01-i01-dkr02.int.rclabenv.com`
 - IP: `10.32.45.71`
-- Runtime: Docker / Docker Compose
+- Runtime: Docker / Docker Compose behind K3s Traefik
 - Planned compose path: `/opt/jennifer-wolfmind`
 - Public lab domain: `wolfmind.int.rclabenv.com`
 - DNS record: `A wolfmind.int.rclabenv.com -> 10.32.45.71`
@@ -52,4 +52,4 @@ Target lab VM: `vm_dkr02`
 - API image: `docker-registry.int.rclabenv.com/jennifer-wolfmind/api`
 - Web image: `docker-registry.int.rclabenv.com/jennifer-wolfmind/web`
 
-The deploy job is prepared for GitLab CI. It needs SSH and registry variables before it can run from CI. Port `80` is used for web traffic because `wolfmind.int.rclabenv.com` points directly to the VM IP and port `3000` is already occupied on `vm_dkr02`.
+The deploy job is prepared for GitLab CI. It needs SSH and registry variables before it can run from CI. K3s Traefik owns public port `80`, so Docker Compose exposes WolfMind web on host port `18081` and `deploy/k3s-ingress.yaml` routes `wolfmind.int.rclabenv.com` to `10.32.45.71:18081`.
