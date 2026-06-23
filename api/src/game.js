@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { analyzeGame, hostLine, npcDiscussion, promptForRole } from "./host.js";
 
 const npcNames = ["Mira", "Rowan", "Iris", "Kai", "Sol", "Nora", "Vera", "Jules"];
 
-export function createGameStore() {
-  const rooms = new Map();
+export function createGameStore({ dataFile } = {}) {
+  const rooms = new Map(loadRooms(dataFile).map((room) => [room.id, room]));
 
   return {
     createRoom,
@@ -32,6 +34,7 @@ export function createGameStore() {
       votes: {},
       messages: [],
       log: [],
+      cycles: [],
       winner: null,
       analysis: null,
       createdAt: new Date().toISOString()
@@ -39,6 +42,7 @@ export function createGameStore() {
     room.players.push(createPlayer(hostName, "human"));
     room.messages.push(hostLine(room));
     rooms.set(room.id, room);
+    persistRooms();
     return room;
   }
 
@@ -66,6 +70,7 @@ export function createGameStore() {
     const player = createPlayer(name, "human");
     room.players.push(player);
     addLog(room, "join", `${player.name} joined the room.`);
+    persistRooms();
     return { room, player };
   }
 
@@ -79,6 +84,7 @@ export function createGameStore() {
       room.players.push(player);
       addLog(room, "join", `${player.name} joined as an AI player.`);
     }
+    persistRooms();
     return room;
   }
 
@@ -93,6 +99,8 @@ export function createGameStore() {
     room.votes = {};
     addLog(room, "phase", "Night 1 begins.");
     room.messages.push(hostLine(room));
+    recordCycle(room, "night-started");
+    persistRooms();
     return room;
   }
 
@@ -119,6 +127,7 @@ export function createGameStore() {
     } else {
       throw badRequest("Unknown night action");
     }
+    persistRooms();
     return room;
   }
 
@@ -130,16 +139,23 @@ export function createGameStore() {
     if (voter.id === target.id) throw badRequest("Choose another player");
     room.votes[voter.id] = target.id;
     addLog(room, "vote", `${voter.name} voted.`);
+    persistRooms();
     return room;
   }
 
   function advanceRoom(roomId) {
     const room = getRoom(roomId);
+    let nextRoom = room;
     if (room.phase === "lobby") return startRoom(roomId);
-    if (room.phase === "night") return resolveNight(room);
-    if (room.phase === "day") return openVote(room);
-    if (room.phase === "vote") return resolveVote(room);
-    return room;
+    if (room.phase === "night") {
+      nextRoom = resolveNight(room);
+    } else if (room.phase === "day") {
+      nextRoom = openVote(room);
+    } else if (room.phase === "vote") {
+      nextRoom = resolveVote(room);
+    }
+    persistRooms();
+    return nextRoom;
   }
 
   function serializeRoom(room, viewerId) {
@@ -154,6 +170,7 @@ export function createGameStore() {
       createdAt: room.createdAt,
       messages: room.messages.slice(-10),
       log: room.log.slice(-30),
+      cycles: room.cycles.slice(-20),
       analysis: room.analysis,
       prompts: {
         viewer: viewer?.role ? promptForRole(viewer.role) : null
@@ -181,6 +198,7 @@ export function createGameStore() {
     room.actions = {};
     room.messages.push(hostLine(room));
     room.messages.push(...npcDiscussion(room));
+    recordCycle(room, "night-resolved");
     if (checkWin(room)) finishRoom(room);
     return room;
   }
@@ -190,6 +208,7 @@ export function createGameStore() {
     room.votes = {};
     addLog(room, "phase", `Day ${room.day} voting begins.`);
     room.messages.push(hostLine(room));
+    recordCycle(room, "vote-opened");
     return room;
   }
 
@@ -208,6 +227,7 @@ export function createGameStore() {
     }
 
     if (checkWin(room)) {
+      recordCycle(room, "vote-resolved");
       finishRoom(room);
       return room;
     }
@@ -218,6 +238,8 @@ export function createGameStore() {
     room.votes = {};
     addLog(room, "phase", `Night ${room.day} begins.`);
     room.messages.push(hostLine(room));
+    recordCycle(room, "vote-resolved");
+    recordCycle(room, "night-started");
     return room;
   }
 
@@ -225,7 +247,44 @@ export function createGameStore() {
     room.phase = "results";
     room.analysis = analyzeGame(room);
     room.messages.push(hostLine(room));
+    recordCycle(room, "game-finished");
   }
+
+  function persistRooms() {
+    if (!dataFile) return;
+    fs.mkdirSync(path.dirname(dataFile), { recursive: true });
+    fs.writeFileSync(dataFile, JSON.stringify({ rooms: Array.from(rooms.values()) }, null, 2));
+  }
+}
+
+function loadRooms(dataFile) {
+  if (!dataFile || !fs.existsSync(dataFile)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(dataFile, "utf8"));
+    return Array.isArray(parsed.rooms) ? parsed.rooms.map(normalizeRoom).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function normalizeRoom(room) {
+  if (!room || typeof room.id !== "string" || !Array.isArray(room.players)) return null;
+  return {
+    id: room.id,
+    name: room.name ?? "WolfMind Table",
+    maxPlayers: clampNumber(room.maxPlayers ?? 6, 4, 8),
+    phase: room.phase ?? "lobby",
+    day: Number.isFinite(room.day) ? room.day : 0,
+    players: room.players,
+    actions: room.actions ?? {},
+    votes: room.votes ?? {},
+    messages: Array.isArray(room.messages) ? room.messages : [],
+    log: Array.isArray(room.log) ? room.log : [],
+    cycles: Array.isArray(room.cycles) ? room.cycles : [],
+    winner: room.winner ?? null,
+    analysis: room.analysis ?? null,
+    createdAt: room.createdAt ?? new Date().toISOString()
+  };
 }
 
 function createPlayer(name, kind) {
@@ -237,6 +296,19 @@ function createPlayer(name, kind) {
     alive: true,
     intel: []
   };
+}
+
+function recordCycle(room, event) {
+  room.cycles.push({
+    id: randomUUID().slice(0, 8),
+    event,
+    day: room.day,
+    phase: room.phase,
+    alivePlayerIds: room.players.filter((player) => player.alive).map((player) => player.id),
+    votes: { ...room.votes },
+    winner: room.winner,
+    at: new Date().toISOString()
+  });
 }
 
 function assignRoles(room) {

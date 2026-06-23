@@ -32,6 +32,17 @@ export interface GameLog {
   at: string;
 }
 
+export interface GameCycle {
+  id: string;
+  event: string;
+  day: number;
+  phase: Phase;
+  alivePlayerIds: string[];
+  votes: Record<string, string>;
+  winner: "village" | "wolves" | null;
+  at: string;
+}
+
 export interface Analysis {
   speaker: string;
   prompt: string;
@@ -53,6 +64,7 @@ export interface GameState {
   viewer: Player | null;
   messages: HostMessage[];
   log: GameLog[];
+  cycles: GameCycle[];
   analysis: Analysis | null;
   availableActions: string[];
   votes: Array<{
@@ -65,4 +77,3 @@ export interface GameState {
     viewer: string | null;
   };
 }
-

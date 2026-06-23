@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { createGameStore } from "../src/game.js";
 
@@ -53,4 +56,25 @@ test("keeps lobby roles hidden before assignment", () => {
 
   assert.equal(state.viewer.role, "hidden");
   assert.equal(state.prompts.viewer, null);
+});
+
+test("persists room state when a data file is configured", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "wolfmind-"));
+  const dataFile = path.join(directory, "rooms.json");
+  try {
+    const store = createGameStore({ dataFile });
+    const room = store.createRoom({ hostName: "Jennifer", maxPlayers: 4 });
+    store.fillWithNpc(room.id, { targetCount: 4 });
+    store.startRoom(room.id);
+
+    const reloaded = createGameStore({ dataFile });
+    const state = reloaded.serializeRoom(reloaded.getRoom(room.id), room.players[0].id);
+
+    assert.equal(state.id, room.id);
+    assert.equal(state.phase, "night");
+    assert.equal(state.players.length, 4);
+    assert.ok(state.cycles.some((cycle) => cycle.event === "night-started"));
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
