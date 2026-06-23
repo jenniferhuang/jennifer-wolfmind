@@ -1,8 +1,32 @@
-# Jennifer-WolfMind
+<p align="center">
+  <img src="https://git.ringcentral.com/uploads/-/system/project/avatar/40565/wolfmind-avatar.png" width="112" alt="Jennifer-WolfMind logo" />
+</p>
 
-Jennifer-WolfMind is an AI-native multiplayer Werewolf showcase for the AI-Native Engineering Challenge. It is a playable full-stack game with human players, AI-filled seats, an AI host, deterministic AI NPC behavior, voting, persisted game-cycle history, and GPT-style post-game analysis.
+<h1 align="center">Jennifer-WolfMind</h1>
 
-The goal is not only to build a game. The project demonstrates a practical AI-native SDLC: clarify the idea, define the MVP, scaffold CI/CD early, implement in testable commits, deploy, validate, and publish structured engineering documentation.
+<p align="center">
+  <strong>AI Werewolf with an AI host, AI NPC players, persisted game cycles, and full-stack E2E validation.</strong>
+</p>
+
+<p align="center">
+  <a href="http://wolfmind.int.rclabenv.com/">Open Game</a>
+  ·
+  <a href="http://jennifer-wolfmind-0b456f.pages.git.ringcentral.com/">Read Docs</a>
+  ·
+  <a href="docs/sharing/codex-goal-development-sharing.md">AI-Native Practice</a>
+  ·
+  <a href="https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind/-/pipelines">Pipelines</a>
+</p>
+
+<p align="center">
+  <a href="https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind/-/commits/main">
+    <img alt="pipeline status" src="https://git.ringcentral.com/rc-ai-learning/jennifer-wolfmind/badges/main/pipeline.svg" />
+  </a>
+</p>
+
+Jennifer-WolfMind is a playable full-stack game for the AI-Native Engineering Challenge. It combines one or more human players, AI-filled seats, hidden-role Werewolf rules, an AI host, deterministic AI NPC behavior, voting, durable game-cycle storage, and GPT-style post-game analysis.
+
+The project is also a practical AI-native SDLC example: clarify the idea, define the MVP, scaffold CI/CD early, implement in testable commits, deploy, validate, and publish structured engineering documentation.
 
 ## Project Information
 
@@ -14,6 +38,17 @@ The goal is not only to build a game. The project demonstrates a practical AI-na
 | Default branch | `main` |
 | Game type | AI Werewolf, 4-8 players |
 | Runtime model | React static web + Node API + Docker Compose |
+| Current quality gate | Unit tests, typecheck, production build, Compose validation, full-stack Playwright E2E, image publish, Pages |
+
+## What To Try First
+
+1. Open the [live game](http://wolfmind.int.rclabenv.com/).
+2. Create a room as `jennifer`.
+3. Set max seats to `8`.
+4. Fill empty seats with AI players.
+5. Start the game and let the AI host advance through night, day, vote, and results.
+
+For the engineering walkthrough, start from the [documentation portal](http://jennifer-wolfmind-0b456f.pages.git.ringcentral.com/) or the [Codex goal-driven development sharing note](docs/sharing/codex-goal-development-sharing.md).
 
 Only public app/docs URLs are documented here. Private deploy target names, backend endpoints, IP addresses, and SSH material are kept in protected CI variables or private infrastructure automation.
 
