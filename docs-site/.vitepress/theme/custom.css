@@ -73,3 +73,93 @@
   display: block;
   margin-bottom: 4px;
 }
+
+.architecture-overview {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0 34px;
+}
+
+.architecture-lane {
+  border: 1px solid var(--vp-c-border);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(15, 139, 141, 0.12), transparent 42%),
+    var(--vp-c-bg-soft);
+  padding: 18px;
+}
+
+.architecture-lane h3 {
+  margin: 0 0 14px;
+  color: var(--vp-c-text-1);
+  font-size: 18px;
+}
+
+.architecture-flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.architecture-node {
+  min-width: 150px;
+  border: 1px solid rgba(132, 184, 186, 0.32);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.architecture-node-primary {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: inset 0 0 0 1px rgba(15, 139, 141, 0.22);
+}
+
+.architecture-arrow,
+.architecture-branch > span {
+  color: var(--vp-c-brand-1);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.architecture-branches {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 280px;
+}
+
+.architecture-branches-compact {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.architecture-branch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.architecture-branch .architecture-node {
+  flex: 1;
+}
+
+@media (max-width: 760px) {
+  .architecture-flow,
+  .architecture-branch {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .architecture-arrow,
+  .architecture-branch > span {
+    text-align: center;
+    transform: rotate(90deg);
+  }
+
+  .architecture-branches {
+    min-width: 0;
+  }
+}

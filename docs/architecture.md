@@ -2,20 +2,64 @@
 
 ## System Overview
 
-```mermaid
-flowchart LR
-  Browser["React Web UI"] --> Api["Node HTTP API"]
-  Api --> Store["Game Store"]
-  Store --> File["JSON persistence volume"]
-  Api --> Rules["Werewolf Rules Engine"]
-  Api --> Host["AI Host Copy Layer"]
-  Api --> NPC["Deterministic AI NPC Agents"]
-  Api --> Analysis["GPT-style Analysis"]
-  CI["GitLab CI"] --> Tests["Tests and Build Gates"]
-  CI --> Images["Kaniko Image Publish"]
-  CI --> Pages["VitePress Docs"]
-  CI --> Deploy["Manual Protected Deploy"]
-```
+<div class="architecture-overview" aria-label="Jennifer-WolfMind system overview">
+  <section class="architecture-lane">
+    <h3>Runtime</h3>
+    <div class="architecture-flow">
+      <div class="architecture-node architecture-node-primary">React Web UI</div>
+      <div class="architecture-arrow" aria-hidden="true">&rarr;</div>
+      <div class="architecture-node architecture-node-primary">Node HTTP API</div>
+      <div class="architecture-branches">
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">Game Store</div>
+          <div class="architecture-arrow" aria-hidden="true">&rarr;</div>
+          <div class="architecture-node">JSON persistence volume</div>
+        </div>
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">Werewolf Rules Engine</div>
+        </div>
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">AI Host Copy Layer</div>
+        </div>
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">Deterministic AI NPC Agents</div>
+        </div>
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">GPT-style Analysis</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="architecture-lane">
+    <h3>Delivery</h3>
+    <div class="architecture-flow">
+      <div class="architecture-node architecture-node-primary">GitLab CI</div>
+      <div class="architecture-branches architecture-branches-compact">
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">Tests and Build Gates</div>
+        </div>
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">Kaniko Image Publish</div>
+        </div>
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">VitePress Docs</div>
+        </div>
+        <div class="architecture-branch">
+          <span aria-hidden="true">&rdsh;</span>
+          <div class="architecture-node">Manual Protected Deploy</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
 
 ## Backend
 
